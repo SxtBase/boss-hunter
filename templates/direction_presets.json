@@ -1,0 +1,122 @@
+{
+ "_comment": "【投递方向预设库】用于把「第二专业 / 专科背景」扩展成额外投递方向，与原有主方向并存、互不覆盖。适用于专升本、双学位、跨专业求职：主方向照常投，同时用专科专业去搜一批更对口的岗位。",
+ "_usage": [
+  "python scripts/apply_direction.py --list",
+  "python scripts/apply_direction.py --show elevator",
+  "python scripts/apply_direction.py --apply elevator --slug <slug> [--with-template]",
+  "python scripts/apply_direction.py --remove elevator --slug <slug>"
+ ],
+ "_fields": {
+  "keywords": "追加到 job.keywords（Boss 搜索框直接打的词）",
+  "title_good": "追加到 job.title_good（标题正向筛选，子串匹配）",
+  "title_bad": "追加到 job.title_bad（标题负向筛选）",
+  "hooks": "追加到 greeting.hooks；每条 hook 的 keys 命中 JD 越多越优先被选中",
+  "greeting_intro": "写进 greeting.intro，配合 template 里的 {intro} 使用（--with-template 时）",
+  "template": "示例招呼语模板，含 {intro}；移植时按自己学历改",
+  "domain_add": "追加到 greeting.domain，用 / 分隔多个方向",
+  "summary_add": "追加到 summary，供 JD 精筛 jd_score 与在线简历使用",
+  "skills_add": "追加到 skills（也是 JD 精筛的匹配语料）",
+  "highlights_add": "追加到 highlights",
+  "strength_pool_add": "可选：追加到 resume.json 的 strength_pool（定制简历个人优势）",
+  "skills_rows_add": "可选：追加到 resume.json 的 skills_rows（定制简历专业技能）"
+ },
+ "_note": "预设里不含任何姓名、学校、手机号等隐私；示例学历描述（专科电梯工程技术 + 本科电子信息工程）请按本人情况修改。",
+ "presets": {
+  "elevator": {
+   "name": "电梯工程技术（专科）→ 电梯维保 / 机电设备方向",
+   "background": "专科为电梯工程技术，系统学过电梯结构、电气控制、维保规范与安全作业，持安全管理和作业人员证；适合与电子信息/通信/技术支持主方向并行投递。",
+   "keywords": [
+    "电梯维保",
+    "电梯维修",
+    "电梯工程师",
+    "机电设备",
+    "特种设备"
+   ],
+   "title_good": [
+    "电梯",
+    "维保",
+    "维修",
+    "机电",
+    "特种设备",
+    "保养",
+    "调试",
+    "安装",
+    "设备",
+    "检验"
+   ],
+   "title_bad": [
+    "电梯销售",
+    "电梯销售经理"
+   ],
+   "hooks": [
+    {
+     "text": "专科电梯工程技术科班出身，系统学过电梯结构、电气控制与维保规范，持安全管理和作业人员证",
+     "keys": [
+      "电梯",
+      "维保",
+      "维修",
+      "保养",
+      "特种设备",
+      "机电",
+      "电气",
+      "设备",
+      "安装",
+      "调试",
+      "检验",
+      "安全"
+     ]
+    },
+    {
+     "text": "熟悉机电设备工作原理、电气控制与电路故障排查，能看懂电气原理图并参与现场调试",
+     "keys": [
+      "机电",
+      "电气",
+      "故障",
+      "排查",
+      "调试",
+      "电路",
+      "设备",
+      "维修",
+      "维保",
+      "原理图"
+     ]
+    }
+   ],
+   "greeting_intro": "专科电梯工程技术 + 本科电子信息工程",
+   "template": "您好，我是{name}，{intro}。{hook}。专业对口「{title}」，想了解一下，方便聊几句吗？",
+   "domain_add": "电梯维保/机电设备",
+   "summary_add": "专科为电梯工程技术，系统学习电梯结构、电气控制与维保规范，持安全管理和作业人员证，可胜任电梯维保、机电设备维护与调试类岗位。",
+   "skills_add": [
+    "电梯结构",
+    "电气控制",
+    "电梯维保规范",
+    "机电设备故障排查",
+    "电气原理图识读",
+    "安全管理和作业人员证"
+   ],
+   "highlights_add": [
+    "电梯工程技术专科科班，持安全管理和作业人员证，熟悉电梯电气控制与维保规范"
+   ],
+   "strength_pool_add": [
+    {
+     "text": "电梯工程技术专科科班，熟悉电梯结构、电气控制与维保规范，持安全管理和作业人员证",
+     "keys": [
+      "电梯",
+      "维保",
+      "机电",
+      "电气",
+      "设备",
+      "维修",
+      "特种设备"
+     ]
+    }
+   ],
+   "skills_rows_add": [
+    {
+     "k": "电梯与机电",
+     "v": "电梯工程技术专科：电梯结构、电气控制、维保规范与安全作业；熟悉机电设备工作原理、电路分析及故障排查，能识读电气原理图"
+    }
+   ]
+  }
+ }
+}

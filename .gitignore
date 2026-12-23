@@ -1,0 +1,20 @@
+# 个人登录态 / 投递台账 / 隐私配置（绝不入库）
+.boss_profile*/
+.monitor_profile/
+profiles/
+data/
+outputs/
+_skillhub_meta.json
+
+# 备份与临时文件
+*.bak
+*.bak-*
+*.tmp
+*.log
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/

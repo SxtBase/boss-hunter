@@ -1,0 +1,96 @@
+{
+ "_comment": "【人员模板】复制到 profiles/<slug>/profile.json 后逐项填写。所有带 __ 前缀的字段都是占位符，必须替换。不想填的可以留空字符串，程序有兜底。",
+ "_how_to": [
+  "1. basic：姓名 / 手机 / 邮箱 —— 自动回复和简历都会用到",
+  "2. job：投什么岗位、在哪个城市、每轮投几个、哪些公司不投",
+  "3. account：Chrome 用户数据目录 + CDP 端口。换账号的关键，见 README 第四章",
+  "4. greeting：打招呼语模板 + hooks（每条 hook 挂几个关键词，程序按 JD 命中数挑）",
+  "5. reply：自动回复里要引用的固定信息（薪资、到岗、电话）",
+  "6. 简历素材在同一个目录的 resume.json 里；专升本/双学位在 education 里填多条，并用 scripts/apply_direction.py 扩展第二专业投递方向（见 SKILL.md Step 1b）"
+ ],
+ "slug": "__slug__",
+ "basic": {
+  "name": "__姓名__",
+  "title": "__目标岗位，例如：产品经理 / 项目经理__",
+  "city": "__城市，例如：北京__",
+  "gender": "",
+  "phone": "__手机号__",
+  "email": "__邮箱__",
+  "job_intention": "__求职意向一句话，例如：AI 产品经理（北京）__"
+ },
+ "job": {
+  "_comment": "keywords 是 Boss 搜索框里直接打的词；city/region_allow 控制只投哪些地区（region_allow 留空则从 city 解析，支持四川,重庆这类多地区）；apply_per_round 是每轮投几个；company_block 是黑名单（子串匹配，别放太短的词）",
+  "city": "__目标地区，单城市如：北京；多地区如：四川,重庆__",
+  "region_allow": [],
+  "keywords": [
+   "__搜索关键词1__",
+   "__搜索关键词2__"
+  ],
+  "apply_per_round": 30,
+  "pages_per_keyword": 4,
+  "title_good": [
+   "产品经理",
+   "项目经理"
+  ],
+  "title_bad": [
+   "销售",
+   "实习",
+   "兼职",
+   "客服",
+   "运营专员",
+   "主播",
+   "猎头",
+   "招聘专员"
+  ],
+  "company_block": [],
+  "block_anonymous_big_tech": true
+ },
+ "account": {
+  "_comment": "chrome_profile_dir 指向一个已登录 Boss 的 Chrome 用户数据目录。每个人必须用不同目录，否则会互相踢下线。cdp_port 也要错开（9222 / 9223 / 9224…）",
+  "chrome_profile_dir": "__.boss_profile_<slug>__",
+  "cdp_port": 9222
+ },
+ "greeting": {
+  "_comment": "template 里的 {hook} 会从 hooks 按 JD 关键词命中数挑一条。hooks 每条都要带一个可量化的成果，HR 只看数字。多专业背景可加 {intro}（配 greeting.intro），未配时自动退回「N年+方向经验」。",
+  "template": "您好，我是{name}，{years}年+{domain}经验，持{cert}。做过{hook}。看贵司「{title}」的职责和我经历挺对口，方便聊 10 分钟吗？",
+  "years": 5,
+  "domain": "__行业/方向，例如：B端产品__",
+  "cert": "",
+  "max_len": 150,
+  "hooks": [
+   {
+    "text": "__一条带数字的成果，例如：XX 平台从 0 到 1（效率+40%）__",
+    "keys": [
+     "__关键词1__",
+     "__关键词2__"
+    ]
+   }
+  ]
+ },
+ "reply": {
+  "_comment": "自动回复 11 类意图时会引用这些。salary 建议写成区间+「可谈」，避免和 HR 硬顶。",
+  "salary": "__例如：25-35K 可谈__",
+  "notice_period": "__例如：在职看机会，2 周内可到岗__",
+  "phone": "__手机号__",
+  "available_slots_hint": "__例如：工作日 10:00-12:00 / 14:00-18:00 都方便__"
+ },
+ "summary": "__一段 150 字左右的自我介绍，会被放进在线简历的「个人优势」__",
+ "skills": [
+  "__技能1__",
+  "__技能2__",
+  "__技能3__"
+ ],
+ "highlights": [
+  "__一条能量化的亮点，例如：主导 XX 系统，人效提升 30%__",
+  "__第二条亮点__"
+ ],
+ "education": [
+  {
+   "school": "__学校__",
+   "degree": "__学历__",
+   "major": "__专业__",
+   "duration": "__起止年份，例如：2014 - 2018__"
+  }
+ ],
+ "certifications": []
+}

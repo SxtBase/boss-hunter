@@ -1,0 +1,80 @@
+{
+  "_readme": "boss-hunter 初始化示例配置：填好 profile 与 resume 后，用 init_boss.py --config <本文件> 写入 profiles/<slug>/。初始化时按此向使用者收集「个人登录信息」。",
+  "slug": "zhangsan",
+  "profile": {
+    "basic": {
+      "name": "张三",
+      "title": "AI 产品经理 / 项目经理",
+      "city": "北京",
+      "gender": "男",
+      "phone": "13800000000",
+      "email": "zhangsan@qq.com",
+      "job_intention": "AI 产品经理、AI 项目经理（北京）"
+    },
+    "account": {
+      "chrome_profile_dir": ".boss_profile_zhangsan",
+      "cdp_port": 9222
+    },
+    "job": {
+      "city": "北京",
+      "keywords": ["AI产品经理", "项目经理"],
+      "salary_min": 28,
+      "min_score": 45,
+      "apply_per_round": 30,
+      "pages_per_keyword": 4,
+      "title_good": ["AI", "人工智能", "大模型", "Agent", "产品经理", "项目经理"],
+      "title_bad": ["销售", "实习", "兼职", "客服", "运营专员", "主播", "猎头", "招聘专员"],
+      "company_block": ["百度", "阿里", "腾讯", "字节", "快手", "美团", "京东", "华为", "小米"],
+      "block_anonymous_big_tech": true
+    },
+    "greeting": {
+      "template": "您好，我是{name}，{years}年+{domain}经验，持{cert}。做过{hook}。看贵司「{title}」的职责和我经历挺对口，方便聊 10 分钟吗？",
+      "years": 5,
+      "domain": "AI 产品",
+      "cert": "",
+      "max_len": 150,
+      "hooks": [
+        { "text": "AI 平台从 0 到 1 落地，效率 +40%", "keys": ["AI", "平台", "产品"] }
+      ]
+    },
+    "reply": {
+      "salary": "面议",
+      "notice_period": "在职看机会，2-4 周可到岗",
+      "phone": "13800000000",
+      "available_slots_hint": "工作日 10:00-12:00 / 14:00-18:00 都方便"
+    },
+    "summary": "专注 AI 产品从 0 到 1 落地，熟悉大模型应用、RAG、智能问数，有政企客户经验。",
+    "skills": ["AI 产品规划", "大模型", "RAG", "项目管理"],
+    "highlights": ["AI 平台 0-1 落地，效率 +40%"],
+    "education": [{ "school": "北京大学", "degree": "本科", "major": "计算机", "duration": "2015-2019" }],
+    "certifications": ["PMP"]
+  },
+  "resume": {
+    "basic": {
+      "name": "张三",
+      "title": "AI 产品经理 / 项目经理",
+      "city": "北京",
+      "phone": "13800000000",
+      "email": "zhangsan@qq.com",
+      "gender": "男"
+    },
+    "match_pool": [
+      { "title": "AI 产品规划", "fact": "独立主导 AI 平台从 0 到 1，效率 +40%", "keys": ["AI", "平台", "产品"] }
+    ],
+    "strength_pool": [
+      { "text": "5 年 AI 产品经验，主导 3 个从 0 到 1 项目", "keys": ["AI", "产品"] }
+    ],
+    "experiences": [
+      { "company": "某科技公司", "title": "AI 产品经理", "period": "2021.03 - 至今", "desc": "负责大模型应用与智能问数产品线" }
+    ],
+    "projects": [
+      { "name": "AI 平台", "role": "产品负责人", "items": ["产品规划", "落地交付", "效率 +40%"], "keys": ["AI", "平台"] }
+    ],
+    "skills_rows": [
+      { "k": "核心能力", "v": "AI 产品规划 / 大模型应用" },
+      { "k": "团队协作", "v": "跨部门协同 / 项目管理" }
+    ],
+    "section_titles": { "match": "与岗位的匹配点", "strength": "个人优势", "experience": "工作经历", "project": "项目经验" },
+    "target_suffix": ""
+  }
+}

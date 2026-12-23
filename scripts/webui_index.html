@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boss Hunter 控制台</title>
+<style>
+:root{
+  --bg:#0f1115; --bg2:#161a22; --bg3:#1d222c; --line:#2a313d;
+  --fg:#e6e9ef; --fg2:#9aa4b2; --fg3:#6b7684;
+  --acc:#5b8cff; --acc2:#3d6ee0;
+  --ok:#3ecf8e; --warn:#f0b429; --bad:#f2555a; --info:#7dd3fc;
+  --r:10px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-decoration:none}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+textarea{resize:vertical;min-height:70px;font-family:var(--mono);font-size:12.5px;line-height:1.5}
+label{display:block;font-size:12px;color:var(--fg2);margin:0 0 4px}
+code,.mono{font-family:var(--mono)}
+
+/* ---------- 布局 ---------- */
+#app{display:grid;grid-template-columns:210px 1fr;height:100vh}
+aside{background:var(--bg2);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow:hidden}
+.brand{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.brand h1{margin:0;font-size:15px;letter-spacing:.3px}
+.brand p{margin:3px 0 0;font-size:11.5px;color:var(--fg3)}
+nav{flex:1;overflow:auto;padding:8px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;
+  color:var(--fg2);padding:9px 11px;border-radius:8px;margin-bottom:2px;font-size:13.5px}
+nav button:hover{background:var(--bg3);color:var(--fg)}
+nav button.on{background:var(--acc2);color:#fff}
+nav .grp{font-size:10.5px;color:var(--fg3);padding:12px 11px 5px;letter-spacing:.8px}
+.aside-foot{border-top:1px solid var(--line);padding:10px 12px;font-size:11.5px;color:var(--fg3)}
+.aside-foot b{color:var(--fg2);font-weight:600}
+
+main{overflow:auto;padding:20px 24px 60px}
+.view{display:none;max-width:1180px}
+.view.on{display:block}
+h2{margin:0 0 4px;font-size:19px}
+.sub{color:var(--fg2);font-size:13px;margin:0 0 18px}
+
+/* ---------- 卡片 / 网格 ---------- */
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;margin-bottom:16px}
+.card>h3{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:8px}
+.card>h3 .tag{font-size:11px;color:var(--fg3);font-weight:400}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row>div{flex:1;min-width:130px}
+.fld{margin-bottom:10px}
+
+/* ---------- 按钮 ---------- */
+.btn{background:var(--bg3);border:1px solid var(--line);color:var(--fg);
+  padding:7px 13px;border-radius:8px;font-size:13px}
+.btn:hover{border-color:var(--fg3)}
+.btn.pri{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.btn.pri:hover{background:var(--acc)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.danger{border-color:#5a2b2e;color:#ff9ea1}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- 徽标 / 提示 ---------- */
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;
+  border:1px solid var(--line);color:var(--fg2);background:var(--bg3)}
+.pill.ok{color:var(--ok);border-color:#24513c;background:#12281e}
+.pill.bad{color:var(--bad);border-color:#5a2b2e;background:#2a1416}
+.pill.warn{color:var(--warn);border-color:#5b4517;background:#2a2210}
+.pill.info{color:var(--info);border-color:#26445c;background:#12222e}
+.msg{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:12.5px;
+  border:1px solid var(--line);background:var(--bg3);color:var(--fg2);white-space:pre-wrap}
+.msg.ok{border-color:#24513c;color:#a8e6c8}
+.msg.bad{border-color:#5a2b2e;color:#ffb3b6}
+.hint{font-size:12px;color:var(--fg3);margin:6px 0 0}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid var(--fg3);
+  border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- 表格 ---------- */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--fg3);font-weight:500;font-size:11.5px;white-space:nowrap}
+tr:hover td{background:#1a1f28}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.tblwrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+
+/* ---------- 日志 ---------- */
+#logbox{background:#0b0d11;border:1px solid var(--line);border-radius:8px;
+  padding:12px;font-family:var(--mono);font-size:12px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-all;max-height:52vh;overflow:auto;color:#c8d0dc}
+#logbox .e{color:var(--bad)}
+#logbox .w{color:var(--warn)}
+
+/* ---------- 列表条目 ---------- */
+.item{background:var(--bg3);border:1px solid var(--line);border-radius:8px;
+  padding:11px 12px;margin-bottom:9px}
+.item .ih{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.item .ih b{font-size:13px}
+.kv{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.kv span{font-size:11px;background:var(--bg);border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px;color:var(--fg2)}
+.kv span.hit{color:var(--ok);border-color:#24513c}
+
+/* ---------- 投递监控 ---------- */
+.pbar{height:10px;border-radius:99px;background:var(--bg3);border:1px solid var(--line);overflow:hidden}
+.pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .4s}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--fg3)}
+.dot.running{background:var(--ok);box-shadow:0 0 0 3px #3ecf8e22}
+.dot.paused{background:var(--warn)}
+.dot.stopping,.dot.error{background:var(--bad)}
+.stat{font-size:26px;font-weight:600;font-family:var(--mono)}
+.logbox{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:10px;height:220px;overflow:auto;font:12px/1.6 var(--mono);white-space:pre-wrap;color:var(--fg2)}
+.empty{color:var(--fg3);font-size:12.5px;padding:16px;text-align:center;
+  border:1px dashed var(--line);border-radius:8px}
+.kbd{font-family:var(--mono);font-size:11.5px;background:var(--bg);
+  border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--fg2)}
+@media(max-width:900px){#app{grid-template-columns:1fr}.g2,.g3,.g4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand">
+      <h1>Boss Hunter</h1>
+      <p>自动寻职控制台</p>
+    </div>
+    <nav id="nav"></nav>
+    <div class="aside-foot" id="asideFoot"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+/* ============================================================ 基础工具 */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kb = n => n==null ? '-' : (n>1048576 ? (n/1048576).toFixed(1)+' MB' : Math.round(n/1024)+' KB');
+
+const S = {
+  view: 'overview',
+  people: [],
+  slug: null,
+  profile: null,
+  resume: null,
+  automation: null,
+  account: null,
+  runs: [],
+  timer: null,
+};
+
+async function api(path, opt={}) {
+  const r = await fetch(path, {
+    method: opt.method || 'GET',
+    headers: opt.body ? {'Content-Type':'application/json'} : {},
+    body: opt.body ? JSON.stringify(opt.body) : undefined,
+  });
+  const j = await r.json().catch(() => ({ok:false, error:'响应不是 JSON'}));
+  if (!j.ok && opt.silent !== true) toast(j.error || '请求失败', 'bad');
+  return j;
+}
+
+let _toastT = null;
+function toast(msg, kind='') {
+  let el = $('#toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);'
+      + 'z-index:99;padding:9px 16px;border-radius:8px;font-size:13px;max-width:70%;'
+      + 'background:#1d222c;border:1px solid #2a313d;color:#e6e9ef;box-shadow:0 6px 24px #0008';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.borderColor = kind==='bad' ? '#5a2b2e' : kind==='ok' ? '#24513c' : '#2a313d';
+  el.style.display = 'block';
+  clearTimeout(_toastT);
+  _toastT = setTimeout(() => el.style.display = 'none', 3200);
+}
+
+const pill = (text, kind='') => `<span class="pill ${kind}">${esc(text)}</span>`;
+const empty = t => `<div class="empty">${esc(t)}</div>`;
+const msg = (t, kind='') => `<div class="msg ${kind}">${esc(t)}</div>`;
+
+/* ============================================================ 导航 */
+const VIEWS = [
+  {id:'monitor',   t:'投递监控',      g:'常用'},
+  {id:'overview',  t:'总览',          g:'常用'},
+  {id:'run',       t:'运行与日志',    g:'常用'},
+  {id:'people',    t:'人员管理',      g:'配置'},
+  {id:'resume',    t:'简历编辑',      g:'配置'},
+  {id:'account',   t:'Boss 账号连接', g:'配置'},
+  {id:'auto',      t:'自动化任务',    g:'配置'},
+  {id:'ledger',    t:'投递台账',      g:'数据'},
+  {id:'conv',      t:'会话与回复',    g:'数据'},
+  {id:'jobs',      t:'岗位评分',      g:'数据'},
+  {id:'resumes',   t:'定制简历',      g:'数据'},
+];
+
+function renderNav() {
+  let html = '', g = '';
+  for (const v of VIEWS) {
+    if (v.g !== g) { g = v.g; html += `<div class="grp">${g}</div>`; }
+    html += `<button data-v="${v.id}" class="${S.view===v.id?'on':''}">${v.t}</button>`;
+  }
+  $('#nav').innerHTML = html;
+  $$('#nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+}
+
+function go(v) {
+  S.view = v;
+  renderNav();
+  const m = $('#main');
+  m.innerHTML = '';
+  ({monitor:viewMonitor, overview:viewOverview, run:viewRun, people:viewPeople,
+    resume:viewResume, account:viewAccount, auto:viewAuto, ledger:viewLedger,
+    conv:viewConv, jobs:viewJobs, resumes:viewResumes}[v])(m);
+  if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  if (v === 'run') startLogPolling();
+  if (v === 'monitor') startMonitorPolling();
+}
+
+/* ============================================================ 状态 */
+async function refreshState() {
+  const j = await api('/api/state', {silent:true});
+  if (!j.ok) return;
+  S.people = j.people || [];
+  S.runs = j.running || [];
+  if (!S.slug || !S.people.some(p => p.slug === S.slug)) {
+    S.slug = j.active_slug || (S.people[0] && S.people[0].slug) || null;
+  }
+  const p = S.people.find(x => x.slug === S.slug);
+  $('#asideFoot').innerHTML = p
+    ? `当前：<b>${esc(p.name)}</b>（${esc(p.slug)}）<br>已投 <b>${p.applied}</b> 个 · CDP `
+      + (p.cdp_alive ? '<span style="color:var(--ok)">已连接</span>'
+                     : '<span style="color:var(--bad)">未连接</span>')
+    : '还没有人员，去「人员管理」新建';
+  return j;
+}
+
+function picker(label='选择人员') {
+  const opts = S.people.map(p =>
+    `<option value="${esc(p.slug)}" ${p.slug===S.slug?'selected':''}>`
+    + `${esc(p.name)}（${esc(p.slug)}）</option>`).join('');
+  return `<div class="row" style="margin-bottom:14px">
+    <div style="max-width:300px"><label>${label}</label>
+      <select id="slugPick">${opts || '<option>（无）</option>'}</select></div>
+    <div style="flex:0 0 auto;align-self:flex-end">
+      <button class="btn sm" id="pickGo">切换</button></div>
+  </div>`;
+}
+
+function bindPicker() {
+  const sel = $('#slugPick');
+  if (!sel) return;
+  sel.value = S.slug || '';
+  $('#pickGo').onclick = async () => {
+    S.slug = sel.value;
+    await refreshState();
+    go(S.view);
+  };
+}
+/* ============================================================ 投递监控 */
+const MON_STATUS = {
+  idle:['空闲',''], running:['投递中','running'], paused:['已暂停','paused'],
+  stopping:['正在停止','stopping'], done:['已完成',''], error:['出错','error']
+};
+
+async function monAct(path, body) {
+  const j = await api('/api/controller/' + path, {method:'POST', body: body || {}});
+  if (j.ok) toast(j.msg || '已执行', 'ok');
+  await monitorTick();
+  await refreshState();
+}
+
+async function viewMonitor(m) {
+  await refreshState();
+  m.innerHTML = `<h2>投递监控</h2>
+    <p class="sub">实时进度 · 开始 / 暂停 / 继续 / 停止 · 投递数量上限 · 已投递岗位清单</p>
+    <p class="hint">监控页与投递用的 Chrome 已隔离：点「开始投递」不会关掉本页。若还是被关了，点「独立窗口打开监控页」另开一个不受影响的窗口。</p>
+    <div class="card">
+      <h3>运行状态 <span class="tag" id="monSlug"></span></h3>
+      <div class="row" style="align-items:center;gap:22px;margin-bottom:14px">
+        <div><div style="font-size:12px;color:var(--fg2)">状态</div>
+          <div style="font-size:16px"><span class="dot" id="monDot"></span><b id="monStatus">-</b></div>
+          <div id="monPhase" style="font-size:11.5px;color:var(--fg3);margin-top:2px"></div></div>
+        <div><div style="font-size:12px;color:var(--fg2)">本轮已投 / 目标</div>
+          <div><span class="stat" id="monApplied">0</span>
+            <span style="color:var(--fg3)"> / </span><span class="stat" id="monTarget">0</span></div></div>
+        <div><div style="font-size:12px;color:var(--fg2)">进度</div><div class="stat" id="monPct">0%</div></div>
+        <div><div style="font-size:12px;color:var(--fg2)">Chrome 调试端口</div>
+          <div id="monCdp" style="font-size:14px">-</div></div>
+        <div><div style="font-size:12px;color:var(--fg2)">候选池 / 累计已投</div>
+          <div id="monExtra" style="font-size:14px">-</div></div>
+      </div>
+      <div class="pbar"><i id="monBar" style="width:0%"></i></div>
+      <div id="monErr"></div>
+    </div>
+
+    <div class="card">
+      <h3>控制 <span class="tag">暂停后当前岗位处理完即停，不会再投下一个</span></h3>
+      <div class="row">
+        <div style="max-width:160px"><label>本轮投递数量上限</label>
+          <input id="monTargetInput" type="number" min="0" max="500" value="10"></div>
+        <div style="max-width:140px"><label>岗位间隔（秒）</label>
+          <input id="monInterval" type="number" min="3" max="600" value="25"></div>
+        <div style="max-width:150px"><label>演练（不真投）</label>
+          <select id="monDry"><option value="0">关 · 真实投递</option>
+            <option value="1">开 · 只演练</option></select></div>
+        <div style="flex:0 0 auto;align-self:flex-end">
+          <button class="btn sm" id="monSaveCfg">保存设置</button></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn pri" id="monStart">▶ 开始投递</button>
+        <button class="btn" id="monPause">⏸ 暂停</button>
+        <button class="btn" id="monResume">▶ 继续</button>
+        <button class="btn danger" id="monStop">⏹ 停止</button>
+        <button class="btn sm" id="monOpenWin" title="用独立 Chrome 窗口打开监控页，与投递浏览器物理隔离">↗ 独立窗口打开监控页</button>
+        <span style="font-size:12px;color:var(--fg3)" id="monHint"></span>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card"><h3>本轮投递明细 <span class="tag" id="monRecCount"></span></h3>
+        <div id="monRecords" style="max-height:330px;overflow:auto"></div></div>
+      <div class="card"><h3>实时日志</h3><div class="logbox" id="monLog"></div></div>
+    </div>
+
+    <div class="card"><h3>历史已投递岗位
+      <span class="tag">来自 applied.json，与总览 / 台账同源</span></h3>
+      <div id="monHistory" style="max-height:400px;overflow:auto"></div></div>`;
+
+  const cfgBody = () => ({
+    target: +$('#monTargetInput').value,
+    interval: +$('#monInterval').value,
+    dry: $('#monDry').value === '1',
+  });
+  // 参数改动即时保存：否则 2 秒轮询会用服务端旧值把刚改的下拉框覆盖回去
+  const saveCfg = async () => {
+    S.cfgDirty = true;               // 保存期间锁住轮询同步
+    const j = await api('/api/controller/config',
+      {method:'POST', body: cfgBody(), silent:true});
+    S.cfgDirty = false;
+    if (j.ok) { toast('设置已保存', 'ok'); await monitorTick(); }
+    else toast('保存失败：' + (j.error || j.msg || '未知错误'), 'bad');
+    return j;
+  };
+  ['#monTargetInput','#monInterval','#monDry'].forEach(id => {
+    const el = $(id); if (el) el.onchange = () => saveCfg();
+  });
+  $('#monSaveCfg').onclick = () => saveCfg();
+  $('#monStart').onclick = () => monAct('start', {
+    profile: S.slug,
+    target: +$('#monTargetInput').value,
+    interval: +$('#monInterval').value,
+    dry: $('#monDry').value === '1',
+  });
+  $('#monPause').onclick = () => monAct('pause');
+  $('#monResume').onclick = () => monAct('resume');
+  $('#monStop').onclick = () => monAct('stop');
+  $('#monOpenWin').onclick = async () => {
+    const j = await api('/api/console/open', {method:'POST', body:{}, silent:true});
+    toast(j.ok ? '已在新窗口打开监控页' : (j.msg || '打开失败'), j.ok ? 'ok' : 'bad');
+  };
+}
+
+let _monLogSeen = '';
+async function monitorTick() {
+  const j = await api('/api/controller/state', {silent:true});
+  if (!j.ok) return;
+  const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+  const [label, dotCls] = MON_STATUS[j.status] || [j.status, ''];
+  set('#monStatus', label);
+  set('#monPhase', j.phase ? '当前阶段：' + j.phase : '');
+  const dot = $('#monDot'); if (dot) dot.className = 'dot ' + dotCls;
+  set('#monSlug', j.name ? `${j.name}（${j.slug}）` : (j.slug || ''));
+  set('#monApplied', j.applied);
+  set('#monTarget', j.target);
+  set('#monPct', j.percent + '%');
+  const bar = $('#monBar'); if (bar) bar.style.width = j.percent + '%';
+  set('#monCdp', j.cdp_alive ? '已连接' : '未连接');
+  set('#monExtra', `${j.queue_size} 个候选 / 累计 ${j.history_total} 个`);
+  const err = $('#monErr');
+  if (err) err.innerHTML = j.last_error ? msg('最近错误：' + j.last_error, 'bad') : '';
+
+  const busy = ['running','paused','stopping'].includes(j.status);
+  const st = $('#monStart'); if (st) st.disabled = busy;
+  const p = $('#monPause');  if (p)  p.disabled  = j.status !== 'running';
+  const r = $('#monResume'); if (r)  r.disabled  = j.status !== 'paused';
+  const t = $('#monStop');   if (t)  t.disabled  = !busy;
+  set('#monHint', j.dry ? '演练模式：不会给 HR 发任何消息'
+      : (j.status === 'running' ? `每 ${j.interval}s 投一个，达到 ${j.target} 个自动停` : ''));
+
+  if (!busy && !S.cfgDirty) {
+    const ti = $('#monTargetInput'), ii = $('#monInterval'), di = $('#monDry');
+    if (ti && document.activeElement !== ti) ti.value = j.target;
+    if (ii && document.activeElement !== ii) ii.value = j.interval;
+    if (di && document.activeElement !== di) di.value = j.dry ? '1' : '0';
+  }
+
+  const logs = (j.logs || []).join('\n');
+  if (logs !== _monLogSeen) {
+    _monLogSeen = logs;
+    const box = $('#monLog');
+    if (box) { box.textContent = logs || '（暂无日志）'; box.scrollTop = box.scrollHeight; }
+  }
+
+  const rows = j.records || [];
+  const rec = $('#monRecords');
+  if (rec) {
+    set('#monRecCount', `${rows.length} 条`);
+    rec.innerHTML = rows.length
+      ? `<table><tr><th>时间</th><th>公司 / 岗位</th><th>薪资</th><th>结果</th></tr>`
+        + rows.slice().reverse().map(x =>
+          `<tr><td class="mono">${esc((x.time||'').slice(11,19))}</td>
+           <td>${esc(x.job.company||'-')}<br><span style="color:var(--fg2)">${esc(x.job.title||'-')}</span></td>
+           <td>${esc(x.job.salary||'-')}</td>
+           <td>${x.ok ? pill('已投','ok') : pill('失败','bad')}</td></tr>`).join('')
+        + '</table>'
+      : empty('本轮还没有投递记录');
+  }
+  const his = j.history || [];
+  const hb = $('#monHistory');
+  if (hb) hb.innerHTML = his.length
+    ? `<table><tr><th>#</th><th>公司</th><th>岗位</th><th>薪资</th><th>地点</th><th>时间</th><th>招呼语</th></tr>`
+      + his.map((x,i) =>
+        `<tr><td class="num">${i+1}</td><td>${esc(x.company||'-')}</td>
+         <td>${esc(x.title||'-')}</td><td>${esc(x.salary||'-')}</td>
+         <td>${esc(x.city||'-')}</td><td class="mono">${esc(x.time||'-')}</td>
+         <td>${x.greeting_ok ? pill('已发','ok') : pill('待补','warn')}</td></tr>`).join('')
+      + '</table>'
+    : empty('暂无历史投递记录');
+}
+
+function startMonitorPolling() {
+  if (S.timer) clearInterval(S.timer);
+  monitorTick();
+  S.timer = setInterval(monitorTick, 2000);
+}
+
+/* ============================================================ 总览 */
+async function viewOverview(m) {
+  const st = await refreshState();
+  m.innerHTML = `<h2>总览</h2><p class="sub">当前有 ${S.people.length} 个人员 · ${st?st.now:''}</p>`
+    + `<div id="ovCards" class="grid g3"></div>`
+    + `<div class="card"><h3>快速开始 <span class="tag">四步配好就能跑</span></h3>
+       <table>
+        <tr><td style="width:30px">1</td><td><b>Boss 账号连接</b> — 确认 Chrome 目录、启动、检测登录态</td></tr>
+        <tr><td>2</td><td><b>人员管理</b> — 填基本资料、关键词、公司黑名单</td></tr>
+        <tr><td>3</td><td><b>简历编辑</b> — 匹配点 / 优势 / 项目经历素材池</td></tr>
+        <tr><td>4</td><td><b>运行与日志</b> — 先 <span class="kbd">dry-run</span> 试一遍，再真跑</td></tr>
+       </table></div>`;
+  const c = $('#ovCards');
+  if (!S.people.length) { c.innerHTML = empty('还没有人员。点左侧「人员管理」→ 新建。'); return; }
+  c.innerHTML = S.people.map(p => {
+    const cs = p.conv_stat || {};
+    return `<div class="card" style="margin:0">
+      <h3>${esc(p.name)} <span class="tag">${esc(p.slug)} · ${esc(p.city)}</span></h3>
+      <div style="margin-bottom:8px">${pill(p.cdp_alive?'CDP 已连接':'CDP 未连接', p.cdp_alive?'ok':'bad')}</div>
+      <table>
+        <tr><td>已投递</td><td class="num"><b>${p.applied}</b></td></tr>
+        <tr><td>关键词</td><td>${esc((p.keywords||[]).join(' / '))}</td></tr>
+        <tr><td>会话</td><td>${p.conv_total} 个</td></tr>
+        <tr><td>正向回复</td><td class="num" style="color:var(--ok)">${cs.positive||0}</td></tr>
+        <tr><td>婉拒</td><td class="num" style="color:var(--bad)">${cs.reject||0}</td></tr>
+        <tr><td>未回复</td><td class="num" style="color:var(--fg3)">${cs.no_reply||0}</td></tr>
+        <tr><td>Chrome 目录</td><td class="mono" style="font-size:11px">${esc(p.chrome_profile_dir||'-')}</td></tr>
+        <tr><td>CDP 端口</td><td class="num">${p.cdp_port}</td></tr>
+      </table></div>`;
+  }).join('');
+}
+
+/* ============================================================ 运行与日志 */
+const MODES = {
+  full:   '完整一轮（搜索→JD→投递→回复→排期）',
+  apply:  '只投递',
+  reply:  '只自动回复 HR',
+  scan:   '只扫描会话状态',
+  redo:   '只对正向回复重做简历',
+  ledger: '只更新台账',
+  deliver:'发送定制附件简历（上传+发给 HR）',
+  review: '每日复盘（为什么没回复 + 改进建议）',
+  chats:  '只刷新会话和排期表',
+};
+
+async function viewRun(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>运行与日志</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>运行与日志</h2><p class="sub">先在 dry-run 下跑通，再关掉 dry-run 真投递</p>`
+    + picker()
+    + `<div class="card"><h3>发起一次运行</h3>
+      <div class="grid g4">
+        <div class="fld"><label>模式</label><select id="rMode">
+          ${Object.entries(MODES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+        </select></div>
+        <div class="fld"><label>本轮投递数量</label><input id="rApply" type="number" value="30" min="1" max="200"></div>
+        <div class="fld"><label>dry-run</label><select id="rDry">
+          <option value="1">开（不真投递，只演练）</option><option value="0">关（真实投递）</option>
+        </select></div>
+        <div class="fld" style="align-self:flex-end">
+          <button class="btn pri" id="rGo">开始运行</button></div>
+      </div>
+      <p class="hint">一次只能跑一个任务。真实投递会真的给 HR 发消息，请确认账号已登录、关键词已配好。</p>
+      <div id="rMsg"></div></div>
+    <div class="card"><h3>运行记录</h3><div id="runList"></div></div>
+    <div class="card"><h3>实时日志 <span class="tag" id="logTag"></span></h3><div id="logbox">（还没有选中的任务）</div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:0 0 auto"><button class="btn sm" id="logStop">停止当前任务</button></div>
+        <div style="flex:0 0 auto"><button class="btn sm" id="logClear">清空显示</button></div>
+      </div></div>`;
+  bindPicker();
+  $('#rGo').onclick = startRun;
+  $('#logStop').onclick = stopRun;
+  $('#logClear').onclick = () => { $('#logbox').textContent = ''; };
+  await loadRuns();
+}
+
+async function startRun() {
+  const body = {
+    profile: $('#slugPick').value,
+    mode: $('#rMode').value,
+    apply: parseInt($('#rApply').value || '30', 10),
+    dry: $('#rDry').value === '1',
+  };
+  const box = $('#rMsg');
+  box.innerHTML = msg('正在启动 …');
+  const j = await api('/api/run', {method:'POST', body});
+  box.innerHTML = j.ok
+    ? msg('已启动，任务号 ' + j.id + '\n命令：' + j.cmd, 'ok')
+    : msg(j.error || '启动失败', 'bad');
+  if (j.ok) { S.curRun = j.id; await loadRuns(); startLogPolling(); }
+}
+
+async function stopRun() {
+  if (!S.curRun) { toast('没有选中的任务', 'bad'); return; }
+  const j = await api('/api/run/' + S.curRun + '/stop', {method:'POST'});
+  toast(j.msg || j.error || '已停止', j.ok ? 'ok' : 'bad');
+  await loadRuns();
+}
+
+async function loadRuns() {
+  const j = await api('/api/runs', {silent:true});
+  if (!j.ok) return;
+  S.runs = j.runs || [];
+  const el = $('#runList');
+  if (!el) return;
+  if (!S.runs.length) { el.innerHTML = empty('还没有运行记录'); return; }
+  el.innerHTML = S.runs.map(r => `
+    <div class="item">
+      <div class="ih"><b>${esc(r.slug)} · ${MODES[r.mode]||r.mode}</b>
+        <span>${r.running ? pill('运行中','info') : pill('已结束', r.rc===0?'ok':'warn')}
+        ${r.dry?pill('dry-run'):''}</span></div>
+      <div class="kv"><span>${esc(r.started)}</span><span>ID ${esc(r.id)}</span>
+        <span>退出码 ${r.rc==null?'-':r.rc}</span></div>
+      <button class="btn sm" data-log="${esc(r.id)}">看日志</button>
+    </div>`).join('');
+  $$('#runList [data-log]').forEach(b => b.onclick = () => {
+    S.curRun = b.dataset.log;
+    toast('已选中任务 ' + S.curRun, 'ok');
+    startLogPolling();
+  });
+  if (!S.curRun && S.runs.length) S.curRun = S.runs[0].id;
+}
+
+let _logSeen = '';
+function startLogPolling() {
+  if (S.timer) clearInterval(S.timer);
+  const tick = async () => {
+    if (!S.curRun) {
+      // 没选中就默认看最新一个，省得用户还要点一下「看日志」
+      const list = await api('/api/runs', {silent:true});
+      if (list.ok && list.runs && list.runs.length) S.curRun = list.runs[0].id;
+      if (!S.curRun) return;
+    }
+    const j = await api('/api/run/' + S.curRun, {silent:true});
+    if (!j.ok) return;
+    const box = $('#logbox');
+    if (!box) return;
+    if (j.log !== _logSeen) {
+      _logSeen = j.log;
+      box.textContent = j.log || '（日志为空）';
+      box.scrollTop = box.scrollHeight;
+    }
+    $('#logTag').textContent = j.running
+      ? `${j.slug} · 运行中（${j.started}）`
+      : `${j.slug} · 已结束，退出码 ${j.rc==null?'-':j.rc}`;
+    await loadRuns();
+  };
+  tick();
+  S.timer = setInterval(tick, 2000);
+}
+/* ============================================================ 人员管理 */
+async function viewPeople(m) {
+  await refreshState();
+  m.innerHTML = `<h2>人员管理</h2><p class="sub">一个人 = 一个目录，互不干扰</p>`
+    + `<div class="card"><h3>新建人员</h3>
+      <div class="row">
+        <div><label>slug（英文标识，只能字母数字-_）</label><input id="npSlug" placeholder="zhangsan"></div>
+        <div><label>方式</label><select id="npMode">
+          <option value="clone">从现有人员克隆（改一改就能用）</option>
+          <option value="blank">空白模板（从头填）</option>
+        </select></div>
+        <div id="npFromWrap"><label>克隆谁</label><select id="npFrom">
+          ${S.people.map(p=>`<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join('')}
+        </select></div>
+        <div style="flex:0 0 auto;align-self:flex-end"><button class="btn pri" id="npGo">创建</button></div>
+      </div>
+      <p class="hint">克隆会自动分配新的 Chrome 目录和 CDP 端口，两个账号不会互相踢下线。</p>
+      <div id="npMsg"></div></div>
+    <div class="card"><h3>编辑当前人员 <span class="tag" id="ppTag"></span></h3>
+      <div id="ppBody"></div></div>`;
+  const sync = () => {
+    $('#npFromWrap').style.display = $('#npMode').value === 'clone' ? '' : 'none';
+  };
+  $('#npMode').onchange = sync; sync();
+  $('#npGo').onclick = async () => {
+    const slug = $('#npSlug').value.trim();
+    const j = await api('/api/profile', {method:'POST', body:{
+      slug, mode: $('#npMode').value, from: $('#npFrom').value }});
+    $('#npMsg').innerHTML = j.ok ? msg('已创建 profiles/' + slug, 'ok') : msg(j.error||'失败','bad');
+    if (j.ok) { S.slug = slug; await refreshState(); await loadProfile(); }
+  };
+  await loadProfile();
+}
+
+async function loadProfile() {
+  if (!S.slug) { $('#ppBody').innerHTML = empty('还没有人员'); return; }
+  const j = await api('/api/profile/' + S.slug, {silent:true});
+  if (!j.ok) { $('#ppBody').innerHTML = msg(j.error||'加载失败','bad'); return; }
+  S.profile = j.profile; S.resume = j.resume;
+  const p = S.profile, b = p.basic || {}, jb = p.job || {}, g = p.greeting || {}, rp = p.reply || {};
+  $('#ppTag').textContent = `${p.name || ''}（${S.slug}）`;
+  $('#ppBody').innerHTML = `
+    <div class="grid g3">
+      <div class="fld"><label>姓名</label><input id="f_name" value="${esc(b.name||'')}"></div>
+      <div class="fld"><label>头衔</label><input id="f_title" value="${esc(b.title||'')}"></div>
+      <div class="fld"><label>城市</label><input id="f_city" value="${esc(jb.city||b.city||'')}"></div>
+      <div class="fld"><label>性别</label><input id="f_gender" value="${esc(b.gender||'')}"></div>
+      <div class="fld"><label>手机</label><input id="f_phone" value="${esc(b.phone||'')}"></div>
+      <div class="fld"><label>邮箱</label><input id="f_email" value="${esc(b.email||'')}"></div>
+    </div>
+    <div class="fld"><label>求职意向</label><input id="f_intent" value="${esc(b.job_intention||'')}"></div>
+    <div class="fld"><label>个人简介（summary）</label><textarea id="f_summary" rows="3">${esc(p.summary||'')}</textarea></div>
+
+    <h3 style="margin:18px 0 8px;font-size:13px">搜索与筛选</h3>
+    <div class="fld"><label>搜索关键词（逗号分隔）</label>
+      <input id="f_kw" value="${esc((jb.keywords||[]).join(', '))}"></div>
+    <div class="grid g3">
+      <div class="fld"><label>每轮投递数量</label><input id="f_apply" type="number" value="${jb.apply_per_round||30}"></div>
+      <div class="fld"><label>每词翻页数</label><input id="f_pages" type="number" value="${jb.pages_per_keyword||4}"></div>
+      <div class="fld"><label>屏蔽匿名大厂</label><select id="f_blkanon">
+        <option value="1" ${jb.block_anonymous_big_tech?'selected':''}>屏蔽</option>
+        <option value="0" ${!jb.block_anonymous_big_tech?'selected':''}>不屏蔽</option>
+      </select></div>
+    </div>
+    <div class="fld"><label>标题必须包含（正向词，逗号分隔）</label>
+      <input id="f_tgood" value="${esc((jb.title_good||[]).join(', '))}"></div>
+    <div class="fld"><label>标题排除（负向词，逗号分隔）</label>
+      <input id="f_tbad" value="${esc((jb.title_bad||[]).join(', '))}"></div>
+    <div class="fld"><label>公司黑名单（逗号分隔，命中就不投）</label>
+      <textarea id="f_block" rows="5">${esc((jb.company_block||[]).join(', '))}</textarea></div>
+
+    <h3 style="margin:18px 0 8px;font-size:13px">打招呼语</h3>
+    <div class="fld"><label>模板（可用 {name} {years} {domain} {cert} {hook} {title}）</label>
+      <textarea id="f_gtpl" rows="2">${esc(g.template||'')}</textarea></div>
+    <div class="grid g4">
+      <div class="fld"><label>工作年限</label><input id="f_years" type="number" value="${g.years||''}"></div>
+      <div class="fld"><label>领域</label><input id="f_domain" value="${esc(g.domain||'')}"></div>
+      <div class="fld"><label>证书</label><input id="f_cert" value="${esc(g.cert||'')}"></div>
+      <div class="fld"><label>最长字数</label><input id="f_maxlen" type="number" value="${g.max_len||150}"></div>
+    </div>
+    <div class="fld"><label>成果钩子（每条一行：成果文字 | 关键词1,关键词2）</label>
+      <textarea id="f_hooks" rows="6">${esc((g.hooks||[]).map(h=>
+        (h.text||'') + ' | ' + (h.keys||[]).join(',')).join('\n'))}</textarea></div>
+
+    <h3 style="margin:18px 0 8px;font-size:13px">自动回复固定信息</h3>
+    <div class="grid g2">
+      <div class="fld"><label>期望薪资</label><input id="f_salary" value="${esc(rp.salary||'')}"></div>
+      <div class="fld"><label>到岗时间</label><input id="f_notice" value="${esc(rp.notice_period||'')}"></div>
+      <div class="fld"><label>回复电话</label><input id="f_rphone" value="${esc(rp.phone||'')}"></div>
+      <div class="fld"><label>可面试时段</label><input id="f_slots" value="${esc(rp.available_slots_hint||'')}"></div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <div style="flex:0 0 auto"><button class="btn pri" id="ppSave">保存人员配置</button></div>
+      <div style="flex:0 0 auto"><button class="btn" id="ppReload">放弃修改重新加载</button></div>
+    </div>
+    <div id="ppMsg"></div>`;
+  $('#ppReload').onclick = loadProfile;
+  $('#ppSave').onclick = saveProfile;
+}
+
+function _split(s) {
+  return String(s||'').split(/[,，]/).map(x => x.trim()).filter(Boolean);
+}
+
+async function saveProfile() {
+  const p = JSON.parse(JSON.stringify(S.profile));
+  p.basic = Object.assign({}, p.basic, {
+    name: $('#f_name').value.trim(), title: $('#f_title').value.trim(),
+    gender: $('#f_gender').value.trim(), phone: $('#f_phone').value.trim(),
+    email: $('#f_email').value.trim(), job_intention: $('#f_intent').value.trim(),
+  });
+  p.job = Object.assign({}, p.job, {
+    city: $('#f_city').value.trim(), keywords: _split($('#f_kw').value),
+    apply_per_round: parseInt($('#f_apply').value||'30',10),
+    pages_per_keyword: parseInt($('#f_pages').value||'4',10),
+    block_anonymous_big_tech: $('#f_blkanon').value === '1',
+    title_good: _split($('#f_tgood').value), title_bad: _split($('#f_tbad').value),
+    company_block: _split($('#f_block').value),
+  });
+  p.summary = $('#f_summary').value.trim();
+  p.greeting = Object.assign({}, p.greeting, {
+    template: $('#f_gtpl').value,
+    years: parseInt($('#f_years').value||'0',10),
+    domain: $('#f_domain').value.trim(), cert: $('#f_cert').value.trim(),
+    max_len: parseInt($('#f_maxlen').value||'150',10),
+    hooks: $('#f_hooks').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const [t, k] = l.split('|');
+      return {text: (t||'').trim(), keys: _split(k||'')};
+    }),
+  });
+  p.reply = Object.assign({}, p.reply, {
+    salary: $('#f_salary').value.trim(), notice_period: $('#f_notice').value.trim(),
+    phone: $('#f_rphone').value.trim(), available_slots_hint: $('#f_slots').value.trim(),
+  });
+  const j = await api('/api/profile/' + S.slug, {method:'PUT', body:{profile: p}});
+  $('#ppMsg').innerHTML = j.ok
+    ? msg('已保存到 ' + j.path, 'ok') : msg(j.error||'保存失败','bad');
+  if (j.ok) { await refreshState(); }
+}
+
+/* ============================================================ Boss 账号连接 */
+async function viewAccount(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>Boss 账号连接</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>Boss 账号连接</h2><p class="sub">Chrome 调试端口 + 登录态检测</p>`
+    + picker()
+    + `<div class="card"><h3>连接状态</h3><div id="acState"><span class="spin"></span></div></div>
+    <div class="card"><h3>账号配置</h3><div id="acForm"></div><div id="acMsg"></div></div>`;
+  bindPicker();
+  await loadAccount();
+}
+
+async function loadAccount() {
+  const j = await api('/api/account/' + S.slug, {silent:true});
+  if (!j.ok) { $('#acState').innerHTML = msg(j.error||'加载失败','bad'); return; }
+  S.account = j.account || {};
+  const a = S.account;
+  $('#acState').innerHTML = `
+    <div class="row">
+      <div>${pill(j.cdp_alive ? 'CDP 已连接' : 'CDP 未连接', j.cdp_alive?'ok':'bad')}</div>
+      <div>${pill(j.chrome_dir_exists ? 'Chrome 目录存在' : 'Chrome 目录不存在', j.chrome_dir_exists?'ok':'warn')}</div>
+    </div>
+    <table style="margin-top:12px">
+      <tr><td style="width:130px">调试端口</td><td class="mono">${esc(j.cdp_port)}</td></tr>
+      <tr><td>Chrome 用户数据目录</td><td class="mono" style="font-size:11.5px">${esc(j.chrome_profile_dir)}</td></tr>
+      <tr><td>CDP 地址</td><td><a href="${esc(j.chrome_url)}" target="_blank">${esc(j.chrome_url)}</a></td></tr>
+    </table>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:0 0 auto"><button class="btn pri" id="acLaunch">启动 Chrome</button></div>
+      <div style="flex:0 0 auto"><button class="btn" id="acCheck">检测登录态</button></div>
+      <div style="flex:0 0 auto"><button class="btn" id="acClose">关闭所有标签页</button></div>
+    </div>
+    <div id="acAct"></div>
+    <p class="hint">「检测登录态」会打开 Boss 聊天页看有没有渲染出会话列表 —— 已登录会显示绿色，
+      需要扫码会提示。首次使用要在这个 Chrome 目录里手动登录一次 Boss。</p>`;
+  $('#acForm').innerHTML = `
+    <div class="grid g2">
+      <div class="fld"><label>Chrome 用户数据目录（相对项目根或绝对路径）</label>
+        <input id="ac_dir" value="${esc(a.chrome_profile_dir||'')}"></div>
+      <div class="fld"><label>CDP 调试端口（每个人必须不同）</label>
+        <input id="ac_port" type="number" value="${esc(a.cdp_port||9222)}"></div>
+    </div>
+    <div class="row"><div style="flex:0 0 auto">
+      <button class="btn pri" id="acSave">保存账号配置</button></div></div>`;
+  $('#acLaunch').onclick = async () => {
+    $('#acAct').innerHTML = msg('正在启动 Chrome …');
+    const r = await api('/api/account/' + S.slug + '/launch', {method:'POST'});
+    $('#acAct').innerHTML = msg(r.msg || r.error || '完成', r.ok?'ok':'bad');
+    await refreshState(); await loadAccount();
+  };
+  $('#acCheck').onclick = async () => {
+    $('#acAct').innerHTML = msg('正在打开 Boss 聊天页检测 …');
+    const r = await api('/api/account/' + S.slug + '/check', {method:'POST'});
+    $('#acAct').innerHTML = r.ok
+      ? msg(`URL：${r.url}\n标题：${r.title}\n登录态：`
+            + (r.logged_in ? '已登录 ✓' : '未登录，需要扫码'), r.logged_in?'ok':'bad')
+      : msg(r.error || '检测失败', 'bad');
+  };
+  $('#acClose').onclick = async () => {
+    const r = await api('/api/account/' + S.slug + '/close', {method:'POST'});
+    toast(r.msg || r.error || '已关闭', r.ok?'ok':'bad');
+  };
+  $('#acSave').onclick = async () => {
+    const r = await api('/api/account/' + S.slug, {method:'PUT', body:{
+      account: {chrome_profile_dir: $('#ac_dir').value.trim(),
+                cdp_port: parseInt($('#ac_port').value||'9222',10)}}});
+    $('#acMsg').innerHTML = msg(r.ok ? '已保存' : (r.error||'保存失败'), r.ok?'ok':'bad');
+    if (r.ok) { await refreshState(); await loadAccount(); }
+  };
+}
+/* ============================================================ 简历编辑 */
+const RS = { tab: 'basic' };   // 简历编辑器当前分页
+
+async function viewResume(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>简历编辑</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>简历编辑</h2><p class="sub">素材池 + 关键词。程序按 JD 和 keys 的重合度自动排序，你只管维护素材</p>`
+    + picker()
+    + `<div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <div style="flex:0 0 auto">
+          <button class="btn sm" data-tab="basic">基本信息</button>
+          <button class="btn sm" data-tab="match">匹配点（${(S.resume&&S.resume.match_pool||[]).length}）</button>
+          <button class="btn sm" data-tab="strength">个人优势（${(S.resume&&S.resume.strength_pool||[]).length}）</button>
+          <button class="btn sm" data-tab="exp">工作经历（${(S.resume&&S.resume.experiences||[]).length}）</button>
+          <button class="btn sm" data-tab="proj">项目经历（${(S.resume&&S.resume.projects||[]).length}）</button>
+          <button class="btn sm" data-tab="skill">专业技能（${(S.resume&&S.resume.skills_rows||[]).length}）</button>
+          <button class="btn sm" data-tab="adv">在线简历优势段</button>
+        </div>
+      </div>
+      <div id="rsBody"><span class="spin"></span></div>
+      <div class="row" style="margin-top:14px">
+        <div style="flex:0 0 auto"><button class="btn pri" id="rsSave">保存简历</button></div>
+        <div style="flex:0 0 auto"><button class="btn" id="rsReload">放弃修改</button></div>
+      </div>
+      <div id="rsMsg"></div></div>`;
+  bindPicker();
+  await loadResume();
+  $$('[data-tab]').forEach(b => b.onclick = () => { RS.tab = b.dataset.tab; renderRsBody(); });
+  $('#rsReload').onclick = loadResume;
+  $('#rsSave').onclick = saveResume;
+}
+
+async function loadResume() {
+  const j = await api('/api/profile/' + S.slug, {silent:true});
+  if (!j.ok) { $('#rsBody').innerHTML = msg(j.error||'加载失败','bad'); return; }
+  S.resume = j.resume;
+  renderRsBody();
+}
+
+function renderRsBody() {
+  const el = $('#rsBody');
+  if (!el) return;
+  const r = S.resume;
+  $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === RS.tab));
+  const keysInput = (v) => `<input data-k="${v}" value="${esc((r[v]||[]).join(', '))}">`;
+
+  if (RS.tab === 'basic') {
+    const b = r.basic || {};
+    el.innerHTML = `<div class="grid g3">
+      <div class="fld"><label>姓名</label><input id="rb_name" value="${esc(b.name||'')}"></div>
+      <div class="fld"><label>头衔</label><input id="rb_title" value="${esc(b.title||'')}"></div>
+      <div class="fld"><label>城市</label><input id="rb_city" value="${esc(b.city||'')}"></div>
+      <div class="fld"><label>电话</label><input id="rb_phone" value="${esc(b.phone||'')}"></div>
+      <div class="fld"><label>邮箱</label><input id="rb_email" value="${esc(b.email||'')}"></div>
+      <div class="fld"><label>性别</label><input id="rb_gender" value="${esc(b.gender||'')}"></div>
+    </div>
+    <div class="fld"><label>简历标题后缀</label><input id="rb_suffix" value="${esc(r.target_suffix||'')}"></div>`;
+    return;
+  }
+
+  if (RS.tab === 'match' || RS.tab === 'strength') {
+    const key = RS.tab === 'match' ? 'match_pool' : 'strength_pool';
+    const list = r[key] || [];
+    el.innerHTML = `<p class="hint" style="margin-bottom:10px">
+      ${RS.tab==='match'
+        ? '「与岗位的匹配点」：每条 = 一个能力维度。title 是小标题，fact 是展开事实，keys 是 JD 里可能出现的词。'
+        : '「个人优势」：每条一句话，keys 决定它什么时候被排到前面。'}</p>`
+      + list.map((it, i) => RS.tab === 'match' ? `
+        <div class="item">
+          <div class="ih"><b>#${i+1}</b><button class="btn sm danger" data-del="${key}:${i}">删除</button></div>
+          <div class="fld"><label>小标题</label><input data-i="${key}:${i}:title" value="${esc(it.title||'')}"></div>
+          <div class="fld"><label>展开事实</label><textarea data-i="${key}:${i}:fact" rows="3">${esc(it.fact||'')}</textarea></div>
+          <div class="fld"><label>关键词（逗号分隔）</label><input data-i="${key}:${i}:keys" value="${esc((it.keys||[]).join(', '))}"></div>
+        </div>` : `
+        <div class="item">
+          <div class="ih"><b>#${i+1}</b><button class="btn sm danger" data-del="${key}:${i}">删除</button></div>
+          <div class="fld"><label>内容</label><textarea data-i="${key}:${i}:text" rows="2">${esc(it.text||'')}</textarea></div>
+          <div class="fld"><label>关键词（逗号分隔）</label><input data-i="${key}:${i}:keys" value="${esc((it.keys||[]).join(', '))}"></div>
+        </div>`).join('')
+      + `<button class="btn" id="rsAdd">+ 添加一条</button>`;
+    $('#rsAdd').onclick = () => {
+      list.push(RS.tab === 'match' ? {title:'', fact:'', keys:[]} : {text:'', keys:[]});
+      renderRsBody();
+    };
+    $$('[data-del]').forEach(b => b.onclick = () => {
+      const [k, i] = b.dataset.del.split(':');
+      r[k].splice(+i, 1); renderRsBody();
+    });
+    return;
+  }
+
+  if (RS.tab === 'exp') {
+    const list = r.experiences || [];
+    el.innerHTML = list.map((it, i) => `
+      <div class="item">
+        <div class="ih"><b>#${i+1}</b><button class="btn sm danger" data-del="experiences:${i}">删除</button></div>
+        <div class="grid g2">
+          <div class="fld"><label>公司</label><input data-i="experiences:${i}:company" value="${esc(it.company||'')}"></div>
+          <div class="fld"><label>职位</label><input data-i="experiences:${i}:title" value="${esc(it.title||'')}"></div>
+        </div>
+        <div class="fld"><label>时间</label><input data-i="experiences:${i}:period" value="${esc(it.period||'')}"></div>
+        <div class="fld"><label>描述</label><textarea data-i="experiences:${i}:desc" rows="3">${esc(it.desc||'')}</textarea></div>
+      </div>`).join('') + `<button class="btn" id="rsAdd">+ 添加一段经历</button>`;
+    $('#rsAdd').onclick = () => {
+      list.push({company:'', title:'', period:'', desc:''}); renderRsBody();
+    };
+    $$('[data-del]').forEach(b => b.onclick = () => {
+      r.experiences.splice(+b.dataset.del.split(':')[1], 1); renderRsBody();
+    });
+    return;
+  }
+
+  if (RS.tab === 'proj') {
+    const list = r.projects || [];
+    el.innerHTML = `<p class="hint" style="margin-bottom:10px">
+      项目经历会全部保留、只按 JD 重排顺序。每条下面挂若干「小标题 / 内容」。</p>`
+      + list.map((p, i) => `
+        <div class="item">
+          <div class="ih"><b>#${i+1} ${esc(p.name||'')}</b>
+            <button class="btn sm danger" data-del="${i}">删除</button></div>
+          <div class="grid g2">
+            <div class="fld"><label>项目名</label><input data-i="projects:${i}:name" value="${esc(p.name||'')}"></div>
+            <div class="fld"><label>角色 / 公司</label><input data-i="projects:${i}:role" value="${esc(p.role||'')}"></div>
+          </div>
+          <div class="fld"><label>关键词（逗号分隔）</label><input data-i="projects:${i}:keys" value="${esc((p.keys||[]).join(', '))}"></div>
+          <div class="fld"><label>小标题与内容（每行：小标题 | 内容）</label>
+            <textarea data-i="projects:${i}:items" rows="6">${esc((p.items||[]).map(x=>`${x.k||''} | ${x.v||''}`).join('\n'))}</textarea></div>
+        </div>`).join('') + `<button class="btn" id="rsAdd">+ 添加一个项目</button>`;
+    $('#rsAdd').onclick = () => {
+      list.push({name:'', role:'', items:[{k:'背景', v:''}], keys:[]}); renderRsBody();
+    };
+    $$('[data-del]').forEach(b => b.onclick = () => {
+      r.projects.splice(+b.dataset.del, 1); renderRsBody();
+    });
+    return;
+  }
+
+  if (RS.tab === 'skill') {
+    const list = r.skills_rows || [];
+    el.innerHTML = list.map((it, i) => `
+      <div class="item">
+        <div class="ih"><b>#${i+1}</b><button class="btn sm danger" data-del="skills_rows:${i}">删除</button></div>
+        <div class="fld"><label>分类</label><input data-i="skills_rows:${i}:k" value="${esc(it.k||'')}"></div>
+        <div class="fld"><label>内容</label><textarea data-i="skills_rows:${i}:v" rows="2">${esc(it.v||'')}</textarea></div>
+      </div>`).join('') + `<button class="btn" id="rsAdd">+ 添加一行</button>`;
+    $('#rsAdd').onclick = () => { list.push({k:'', v:''}); renderRsBody(); };
+    $$('[data-del]').forEach(b => b.onclick = () => {
+      r.skills_rows.splice(+b.dataset.del.split(':')[1], 1); renderRsBody();
+    });
+    return;
+  }
+
+  if (RS.tab === 'adv') {
+    const a = r.advantage || {};
+    el.innerHTML = `
+      <div class="fld"><label>开头总述</label><textarea id="adv_head" rows="2">${esc(a.head||'')}</textarea></div>
+      <div class="fld"><label>核心能力名（排序加成，逗号分隔）</label><input id="adv_core" value="${esc((a.core||[]).join(', '))}"></div>
+      <div class="fld"><label>熟悉词（JD 命中就拼进「熟悉 …」那行，逗号分隔）</label>
+        <textarea id="adv_sw" rows="3">${esc((a.skill_words||[]).join(', '))}</textarea></div>
+      <p class="hint" style="margin:12px 0 8px">素材池（在线简历「个人优势」用，按 JD 重合度排序）</p>
+      ${(a.pool||[]).map((it,i)=>`
+        <div class="item">
+          <div class="ih"><b>${esc(it.name||'#'+(i+1))}</b>
+            <button class="btn sm danger" data-del="${i}">删除</button></div>
+          <div class="fld"><label>内容</label><textarea data-i="advantage:pool:${i}:text" rows="2">${esc(it.text||'')}</textarea></div>
+          <div class="fld"><label>名称</label><input data-i="advantage:pool:${i}:name" value="${esc(it.name||'')}"></div>
+          <div class="fld"><label>关键词</label><input data-i="advantage:pool:${i}:keys" value="${esc((it.keys||[]).join(', '))}"></div>
+        </div>`).join('')}
+      <button class="btn" id="rsAdd">+ 添加一条素材</button>`;
+    $('#rsAdd').onclick = () => {
+      (r.advantage = r.advantage || {}).pool = (r.advantage.pool || []);
+      r.advantage.pool.push({name:'', text:'', keys:[]}); renderRsBody();
+    };
+    $$('[data-del]').forEach(b => b.onclick = () => {
+      r.advantage.pool.splice(+b.dataset.del, 1); renderRsBody();
+    });
+    return;
+  }
+  el.innerHTML = empty('未知分页');
+}
+
+async function saveResume() {
+  const r = JSON.parse(JSON.stringify(S.resume));
+  // 基本信息
+  if (RS.tab === 'basic') {
+    r.basic = Object.assign({}, r.basic, {
+      name: $('#rb_name').value.trim(), title: $('#rb_title').value.trim(),
+      city: $('#rb_city').value.trim(), phone: $('#rb_phone').value.trim(),
+      email: $('#rb_email').value.trim(), gender: $('#rb_gender').value.trim(),
+    });
+    r.target_suffix = $('#rb_suffix').value.trim();
+  }
+  if (RS.tab === 'adv') {
+    r.advantage = r.advantage || {};
+    r.advantage.head = $('#adv_head').value.trim();
+    r.advantage.core = _split($('#adv_core').value);
+    r.advantage.skill_words = _split($('#adv_sw').value);
+  }
+  // 通用：把界面上所有 data-i 控件收回来
+  $$('[data-i]').forEach(el => {
+    const [path, idx, field] = el.dataset.i.split(':');
+    let v = el.value;
+    if (field === 'keys') v = _split(v);
+    if (path === 'projects' && field === 'items') {
+      v = v.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const p = l.split('|');
+        return {k: (p.shift()||'').trim(), v: (p.join('|')||'').trim()};
+      });
+    }
+    const arr = r[path];
+    if (!arr) return;
+    const i = +idx;
+    if (path === 'advantage') {           // advantage:pool:<i>:<field>
+      r.advantage.pool[i][field] = v;
+    } else {
+      arr[i] = Object.assign({}, arr[i], {[field]: v});
+    }
+  });
+  const j = await api('/api/resume/' + S.slug, {method:'PUT', body:{resume: r}});
+  $('#rsMsg').innerHTML = j.ok ? msg('已保存到 ' + j.path, 'ok') : msg(j.error||'保存失败','bad');
+  if (j.ok) { await refreshState(); renderRsBody(); }
+}
+/* ============================================================ 自动化任务 */
+async function viewAuto(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>自动化任务</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>自动化任务</h2><p class="sub">配好跑什么、几点跑，然后写进系统计划任务</p>`
+    + picker()
+    + `<div class="card"><h3>每轮跑多少</h3><div id="auForm"><span class="spin"></span></div>
+      <div class="row" style="margin-top:12px">
+        <div style="flex:0 0 auto"><button class="btn pri" id="auSave">保存配置</button></div>
+        <div style="flex:0 0 auto"><button class="btn" id="auInstall">写入系统计划任务</button></div>
+      </div>
+      <div id="auMsg"></div></div>
+    <div class="card"><h3>将要执行的计划任务</h3><div id="auCron"></div></div>`;
+  bindPicker();
+  await loadAuto();
+}
+
+async function loadAuto() {
+  const j = await api('/api/automation/' + S.slug, {silent:true});
+  if (!j.ok) { $('#auForm').innerHTML = msg(j.error||'加载失败','bad'); return; }
+  S.automation = j.automation;
+  const a = S.automation;
+  $('#auForm').innerHTML = `
+    <div class="grid g4">
+      <div class="fld"><label>启用</label><select id="au_enabled">
+        <option value="1" ${a.enabled?'selected':''}>启用</option>
+        <option value="0" ${!a.enabled?'selected':''}>停用</option></select></div>
+      <div class="fld"><label>每轮投递数量</label><input id="au_apply" type="number" value="${a.apply_per_round||30}"></div>
+      <div class="fld"><label>每词翻页数</label><input id="au_pages" type="number" value="${a.pages_per_keyword||4}"></div>
+      <div class="fld"><label>最多自动回复数</label><input id="au_replies" type="number" value="${a.max_replies||8}"></div>
+    </div>
+    <div class="grid g3">
+      <div class="fld"><label>每天跑的时刻（逗号分隔）</label><input id="au_times" value="${esc((a.times||[]).join(', '))}"></div>
+      <div class="fld"><label>范围</label><select id="au_dow">
+        <option value="1" ${a.weekdays_only?'selected':''}>仅工作日</option>
+        <option value="0" ${!a.weekdays_only?'selected':''}>每天</option></select></div>
+      <div class="fld"><label>dry-run</label><select id="au_dry">
+        <option value="1" ${a.dry_run?'selected':''}>开（只演练）</option>
+        <option value="0" ${!a.dry_run?'selected':''}>关（真实投递）</option></select></div>
+    </div>
+    <div class="fld"><label>关键词（逗号分隔，留空用人员配置里的）</label>
+      <input id="au_kw" value="${esc((a.keywords||[]).join(', '))}"></div>
+    <p class="hint">时刻格式 HH:MM，例如 <span class="kbd">08:00, 12:00, 17:00</span>。
+      ${j.cron_available ? '' : '<br><b style="color:var(--warn)">当前环境没有 crontab 权限，'
+        + '「写入系统计划任务」会失败 —— 用下面给出的命令手动加，或用 WorkBuddy 的定时任务。</b>'}</p>`;
+  renderCron(j.cron_lines || []);
+  $('#auSave').onclick = saveAuto;
+  $('#auInstall').onclick = installAuto;
+}
+
+function renderCron(lines) {
+  const el = $('#auCron');
+  if (!el) return;
+  el.innerHTML = lines.length
+    ? `<div class="tblwrap"><table>${lines.map(l =>
+        `<tr><td class="mono" style="font-size:11.5px">${esc(l)}</td></tr>`).join('')}</table></div>`
+    : empty('还没有配置时间');
+}
+
+async function saveAuto() {
+  const body = {
+    automation: {
+      enabled: $('#au_enabled').value === '1',
+      apply_per_round: parseInt($('#au_apply').value||'30',10),
+      pages_per_keyword: parseInt($('#au_pages').value||'4',10),
+      max_replies: parseInt($('#au_replies').value||'8',10),
+      times: _split($('#au_times').value),
+      weekdays_only: $('#au_dow').value === '1',
+      dry_run: $('#au_dry').value === '1',
+      keywords: _split($('#au_kw').value),
+    }
+  };
+  const j = await api('/api/automation/' + S.slug, {method:'PUT', body});
+  $('#auMsg').innerHTML = j.ok
+    ? msg('已保存。要点「写入系统计划任务」才会真的按时跑。', 'ok')
+    : msg(j.error||'保存失败','bad');
+  if (j.ok) { S.automation = j.automation; renderCron(j.cron_lines || []); }
+}
+
+async function installAuto() {
+  const j = await api('/api/automation/' + S.slug + '/install', {method:'POST'});
+  if (j.installed) {
+    $('#auMsg').innerHTML = msg('已写入系统 crontab：\n' + (j.lines||[]).join('\n'), 'ok');
+  } else {
+    $('#auMsg').innerHTML = msg('没能自动写入（' + (j.error||'') + '）。\n'
+      + '请手动执行：\n' + (j.manual||[]).join('\n'), 'bad');
+  }
+}
+
+/* ============================================================ 投递台账 */
+async function viewLedger(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>投递台账</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>投递台账</h2><p class="sub">每个成功投递的全字段记录</p>`
+    + picker() + `<div class="card"><div id="lgBody"><span class="spin"></span></div></div>`;
+  bindPicker();
+  const j = await api('/api/ledger/' + S.slug, {silent:true});
+  const rows = (j && j.rows) || [];
+  const kind = s => ({positive:'ok', reject:'bad', no_reply:'', hold:'warn', neutral:''}[s] || '');
+  $('#lgBody').innerHTML = rows.length
+    ? `<div class="tblwrap"><table>
+       <tr><th>公司</th><th>岗位</th><th>状态</th><th>投递时间</th><th>备注</th></tr>
+       ${rows.map(r => `<tr>
+         <td>${esc(r.company||'-')}</td>
+         <td>${esc(r.title||'-')}</td>
+         <td>${pill(r.status||'-', kind(r.status))}</td>
+         <td class="mono">${esc((r.applied_at||r.time||'').slice(0,16))}</td>
+         <td style="color:var(--fg3)">${esc((r.reason||r.note||'').slice(0,40))}</td>
+       </tr>`).join('')}</table></div>`
+    : empty('还没有投递记录');
+}
+
+/* ============================================================ 会话与回复 */
+async function viewConv(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>会话与回复</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>会话与回复</h2><p class="sub">HR 是正向、婉拒还是没回</p>`
+    + picker() + `<div class="card"><div id="cvBody"><span class="spin"></span></div></div>`;
+  bindPicker();
+  const j = await api('/api/conversations/' + S.slug, {silent:true});
+  const list = (j && j.conversations) || [];
+  const kind = s => ({positive:'ok', reject:'bad', no_reply:'', hold:'warn', neutral:''}[s] || '');
+  $('#cvBody').innerHTML = list.length
+    ? list.map(c => `<div class="item">
+        <div class="ih"><b>${esc((c.peer||'').slice(0,34))}</b>${pill(c.status||'-', kind(c.status))}</div>
+        <div style="color:var(--fg2);font-size:12.5px">${esc((c.reason||'').slice(0,90))}</div>
+      </div>`).join('')
+    : empty('还没有扫描过会话。去「运行与日志」跑一次「只扫描会话状态」');
+}
+
+/* ============================================================ 岗位评分 */
+async function viewJobs(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>岗位评分</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>岗位评分</h2><p class="sub">按 JD 匹配度排序的岗位池（跨人员共享缓存）</p>`
+    + picker() + `<div class="card"><div id="jbBody"><span class="spin"></span></div></div>`;
+  bindPicker();
+  const j = await api('/api/jobs/' + S.slug, {silent:true});
+  const list = (j && j.jobs) || [];
+  $('#jbBody').innerHTML = list.length
+    ? `<div class="tblwrap"><table>
+       <tr><th>#</th><th>公司</th><th>岗位</th><th>城市</th><th class="num">匹配分</th></tr>
+       ${list.map((x,i)=>`<tr><td class="num">${i+1}</td><td>${esc(x.company||'-')}</td>
+        <td>${esc(x.title||'-')}</td><td>${esc(x.city||'-')}</td>
+        <td class="num" style="color:${(x.score||0)>=75?'var(--ok)':(x.score||0)>=60?'var(--warn)':'var(--fg3)'}">
+          ${x.score==null?'-':x.score.toFixed(1)}</td></tr>`).join('')}</table></div>`
+    : empty('还没有评分数据。先跑一轮投递');
+}
+
+/* ============================================================ 定制简历 */
+async function viewResumes(m) {
+  await refreshState();
+  if (!S.people.length) { m.innerHTML = `<h2>定制简历</h2>` + empty('还没有人员'); return; }
+  m.innerHTML = `<h2>定制简历</h2><p class="sub">按 JD 生成的 PDF，每个正向回复岗位一份</p>`
+    + picker() + `<div class="card"><div id="rfBody"><span class="spin"></span></div></div>`;
+  bindPicker();
+  const j = await api('/api/resumes/' + S.slug, {silent:true});
+  const list = (j && j.resumes) || [];
+  $('#rfBody').innerHTML = list.length
+    ? `<div class="tblwrap"><table>
+       <tr><th>文件</th><th class="num">大小</th><th>生成时间</th><th></th></tr>
+       ${list.map(f=>`<tr><td class="mono" style="font-size:11.5px">${esc(f.name)}</td>
+        <td class="num">${kb(f.size)}</td><td class="mono">${esc(f.mtime)}</td>
+        <td><a href="/api/resume-file/${esc(S.slug)}/${encodeURIComponent(f.name)}" target="_blank">打开</a></td>
+       </tr>`).join('')}</table></div>`
+    : empty('还没有生成简历。去「运行与日志」跑「只对正向回复重做简历」');
+}
+
+/* ============================================================ 启动 */
+(async function boot() {
+  renderNav();
+  await refreshState();
+  go('overview');
+  setInterval(() => { if (S.view === 'overview') refreshState(); }, 15000);
+})();
+</script>
+</body>
+</html>
